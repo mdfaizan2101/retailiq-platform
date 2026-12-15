@@ -1,0 +1,8 @@
+{
+  "paired_series": 24,
+  "weekend_minus_weekday": -5.085902777777778,
+  "bootstrap_low": -5.928562500000002,
+  "bootstrap_high": -4.272314236111111,
+  "wilcoxon_p": 1.1920928955078125e-7,
+  "caveat": "Exploratory paired series analysis; shared store/product effects violate strict independence. Not causal."
+}

@@ -7,6 +7,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 from .data import KEY
+from .advanced import croston_sba, extra_models
 
 FEATURES=['horizon','lag0','lag1','lag6','lag13','lag27','mean7','mean28','std28','dow_sin','dow_cos','year_sin','year_cos']
 HORIZON=28
@@ -28,7 +29,7 @@ def build_examples(data, origins, horizon=HORIZON, require_target=True):
                 'mean7':past[-7:].mean(),'mean28':past.mean(),'std28':past.std(),
                 'dow_sin':np.sin(2*np.pi*dates.dayofweek/7),'dow_cos':np.cos(2*np.pi*dates.dayofweek/7),
                 'year_sin':np.sin(2*np.pi*dates.dayofyear/365.25),'year_cos':np.cos(2*np.pi*dates.dayofyear/365.25),
-                'seasonal':past[-7:][(hs-1)%7]})
+                'seasonal':past[-7:][(hs-1)%7], 'croston':croston_sba(past)})
             if require_target:
                 f['actual']=y[idx+hs]
             parts.append(f)
@@ -37,10 +38,11 @@ def build_examples(data, origins, horizon=HORIZON, require_target=True):
     return pd.concat(parts,ignore_index=True)
 
 
-def fit_models(train):
+def fit_models(train, advanced=False):
     x=train[FEATURES]; y=train.actual
     models={'ridge':make_pipeline(StandardScaler(),Ridge(alpha=10)),
             'hist_gradient_boosting':HistGradientBoostingRegressor(max_iter=80,max_leaf_nodes=23,learning_rate=.09,l2_regularization=1,early_stopping=False,random_state=42)}
+    if advanced: models.update(extra_models())
     with threadpool_limits(limits=2):
         for model in models.values(): model.fit(x,y)
     return models
@@ -48,6 +50,7 @@ def fit_models(train):
 
 def predict(models, examples):
     result={'seasonal_naive':examples.seasonal.to_numpy()}
+    if 'lightgbm' in models: result['croston_sba']=examples.croston.to_numpy()
     with threadpool_limits(limits=2):
         result.update({k:np.maximum(0,m.predict(examples[FEATURES])) for k,m in models.items()})
     return result
@@ -60,13 +63,13 @@ def metrics(actual,pred):
             'bias_units':float(e.mean())}
 
 
-def train_at(data, origin, stride=4):
+def train_at(data, origin, stride=4, advanced=False):
     cutoff=pd.Timestamp(origin)
     historical=data[data.date<=cutoff]
     origins=pd.date_range(historical.date.min()+pd.Timedelta(days=27),cutoff-pd.Timedelta(days=HORIZON),freq=f'{stride}D')
     train=build_examples(historical,origins)
     assert train.date.max()<=cutoff
-    return fit_models(train)
+    return fit_models(train,advanced)
 
 
 def forecast_at(data,origin,models,chosen,intervals=None,actual=False):

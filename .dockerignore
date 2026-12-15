@@ -4,3 +4,6 @@ artifacts
 data
 __pycache__
 .env
+artifacts-v1
+mlruns
+mlartifacts

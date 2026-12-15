@@ -7,3 +7,8 @@ artifacts/
 data/
 .env
 .streamlit/secrets.toml
+artifacts-v1/
+mlruns/
+mlflow.db
+.ipynb_checkpoints/
+mlartifacts/

@@ -8,10 +8,10 @@ import streamlit as st
 from retailiq.inventory import simulate,summarize
 
 st.set_page_config(page_title='RetailIQ | Decision intelligence',layout='wide')
-st.title('RetailIQ · Retail decision intelligence')
+st.title('RetailIQ | Demand & inventory intelligence')
 root=Path(os.environ.get('RETAILIQ_ARTIFACTS','artifacts'))
 if not (root/'manifest.json').exists():
-    st.info('Generate artifacts first: python -m retailiq.cli'); st.stop()
+    st.info('Generate artifacts first: python -m retailiq.v1'); st.stop()
 manifest=json.loads((root/'manifest.json').read_text())
 st.caption(f"{manifest['source']} · {manifest['start']} to {manifest['end']} · {manifest['series']} series")
 st.warning('Inventory levels, costs and lead times are simulated assumptions, not observed retailer records.')
@@ -31,7 +31,9 @@ def filt(d):
     return d
 s=filt(sales); f=filt(get('future_forecast')); t=filt(get('test_forecast')); inv=filt(get('inventory')); segments=filt(get('segments'))
 a,b,c,d=st.columns(4); a.metric('Known-price revenue',f"${s.revenue.sum():,.0f}"); b.metric('Units sold',f'{s.units.sum():,.0f}'); c.metric('Next 28 days forecast',f'{f.forecast.sum():,.0f}'); denom=t.actual.sum(); d.metric('Holdout WAPE',f'{(t.actual-t.forecast).abs().sum()/denom:.1%}' if denom else 'N/A')
-page=st.radio('View',['Overview','Forecasts','Inventory lab','Model evaluation','Data notes'],horizontal=True)
+pages=['Overview','Forecasts','Inventory lab','Model evaluation']
+if (root/'shap.csv').exists(): pages+=['Explainability','Policy optimization','Statistics']
+page=st.radio('View',pages+['Data notes'],horizontal=True)
 if page=='Overview':
     daily=s.groupby('date',as_index=False)[['units','revenue']].sum(); st.plotly_chart(px.line(daily,x='date',y='revenue',title='Daily known-price revenue'),use_container_width=True)
     st.plotly_chart(px.bar(s.groupby('category',as_index=False).revenue.sum(),x='category',y='revenue',title='Category revenue'),use_container_width=True)
@@ -49,5 +51,17 @@ elif page=='Inventory lab':
     tr=simulate(g.actual,g.forecast,initial,lead,review,safety,h,l,o); r=summarize(tr); a,b,c=st.columns(3); a.metric('Fill rate',f"{r['fill_rate']:.1%}"); b.metric('Lost units',f"{r['lost']:,.0f}"); c.metric('Simulated cost',f"${r['cost']:,.2f}"); st.plotly_chart(px.line(tr,x='day',y=['ending_stock','lost','ordered'],title='Inventory trajectory'),use_container_width=True); st.dataframe(tr,hide_index=True)
 elif page=='Model evaluation':
     st.caption('Global model selection: '+manifest['chosen_model']); scores=get('scores'); st.dataframe(scores,hide_index=True,use_container_width=True); st.plotly_chart(px.bar(scores[scores.split=='test'],x='model',y='mae',title='Final holdout MAE'),use_container_width=True); st.write('Empirical 80% interval coverage:',f"{manifest['test_coverage']:.1%}")
+    if manifest['test_coverage']<.75: st.warning('Forecast interval is undercalibrated on the holdout; do not use it as a service guarantee.')
+elif page=='Explainability':
+    st.caption('SHAP for the raw holdout model: '+manifest['shap_model']+' (not causal effects).')
+    imp=get('shap'); st.plotly_chart(px.bar(imp.sort_values('mean_abs_shap'),x='mean_abs_shap',y='feature',orientation='h',title='Mean absolute SHAP'),use_container_width=True)
+    st.dataframe(imp,hide_index=True)
+elif page=='Policy optimization':
+    st.caption('Policy selected on validation only; holdout service is not guaranteed.')
+    policy=manifest['policy']; st.json(policy); grid=get('policy_grid')
+    st.plotly_chart(px.scatter(grid,x='fill_rate',y='cost',color='feasible',hover_data=['review_days','safety_days'],title='Validation service-cost trade-off'),use_container_width=True)
+    st.dataframe(grid,hide_index=True)
+elif page=='Statistics':
+    st.json(json.loads((root/'statistics.json').read_text())); st.caption('Exploratory estimates; not causal or confirmatory.')
 else:
     st.json(manifest); st.write('Price association is descriptive, not a causal elasticity estimate. Sales may understate demand during stockouts.')

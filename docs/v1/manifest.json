@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "source": "Synthetic demo sales",
+  "rows": 10080,
+  "series": 24,
+  "start": "2024-01-01",
+  "end": "2025-02-23",
+  "chosen_model": "ridge",
+  "selection": "3 chronological validation folds; separate calibration and final test",
+  "test_origin": "2025-01-26",
+  "interval_nominal": 0.8,
+  "test_coverage": 0.44345238095238093,
+  "price_coverage": 1,
+  "policy": {
+    "review_days": 3,
+    "safety_days": 3,
+    "validation_fill_rate": 0.9965940827864944,
+    "validation_cost": 12122.900000000001,
+    "target": 0.99,
+    "feasible": true
+  },
+  "shap_model": "ridge",
+  "inventory_assumptions": {
+    "lead_time": 3,
+    "holding_cost": 0.05,
+    "lost_sale_cost": 3,
+    "order_cost": 5
+  },
+  "data_sha256": "4ec3a0ac04dd856c09d167d4efc40180a0cd3593c5f62092024df3677bf5a7ef",
+  "versions": {
+    "python": "3.13.5",
+    "pandas": "2.2.3",
+    "sklearn": "1.8.0"
+  }
+}
