@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
@@ -62,7 +63,8 @@ def test_dashboard(v1_artifacts,monkeypatch):
     pytest.importorskip('streamlit'); pytest.importorskip('plotly')
     from streamlit.testing.v1 import AppTest
     p,_=v1_artifacts; monkeypatch.setenv('RETAILIQ_ARTIFACTS',str(p))
-    app=AppTest.from_file('dashboard.py',default_timeout=30).run()
+    dashboard_path=Path(__file__).resolve().parents[1] / 'dashboard.py'
+    app=AppTest.from_file(str(dashboard_path),default_timeout=30).run()
     assert not app.exception
     for page in ('Forecasts','Inventory lab','Model evaluation','Explainability','Policy optimization','Statistics','Data notes'):
         app.radio[0].set_value(page).run(); assert not app.exception
