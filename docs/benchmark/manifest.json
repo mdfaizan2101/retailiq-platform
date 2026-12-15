@@ -1,0 +1,28 @@
+{
+  "source": "Synthetic demo sales",
+  "rows": 10080,
+  "series": 24,
+  "start": "2024-01-01",
+  "end": "2025-02-23",
+  "chosen_model": "ridge",
+  "selection": "mean validation MAE, 3 chronological non-overlapping 28-day folds",
+  "test_origin": "2025-01-26",
+  "interval_nominal": 0.8,
+  "test_coverage": 0.7485119047619048,
+  "price_coverage": 1.0,
+  "price_sales_spearman": -0.14615617933324918,
+  "inventory_assumptions": {
+    "lead_time": 3,
+    "review_days": 7,
+    "safety_days": 2,
+    "holding_cost": 0.05,
+    "lost_sale_cost": 3.0,
+    "order_cost": 5.0
+  },
+  "data_sha256": "4ec3a0ac04dd856c09d167d4efc40180a0cd3593c5f62092024df3677bf5a7ef",
+  "versions": {
+    "python": "3.13.5",
+    "pandas": "2.2.3",
+    "sklearn": "1.8.0"
+  }
+}

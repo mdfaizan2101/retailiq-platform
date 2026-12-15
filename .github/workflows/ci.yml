@@ -1,0 +1,16 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install '.[dev,dashboard]'
+      - run: python -m pytest -q
+      - run: python -m retailiq.cli --days 180 --stores 1 --skus 2 --output /tmp/retailiq
+      - run: python -m compileall -q retailiq dashboard.py
